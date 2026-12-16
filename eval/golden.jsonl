@@ -1,0 +1,20 @@
+{"question": "What is our blended ROAS target?", "source": "measurement_plan_2026.md", "must_include": "4.0x"}
+{"question": "What is the CPA target for 2026?", "source": "measurement_plan_2026.md", "must_include": "$38"}
+{"question": "How do we define CPA?", "source": "kpi_definitions.md", "must_include": "spend / conversions"}
+{"question": "What counts as on-track pacing?", "source": "kpi_definitions.md", "must_include": "95%"}
+{"question": "What is MER and why does leadership use it?", "source": "kpi_definitions.md", "must_include": "attribution"}
+{"question": "Why were Meta conversions inflated in October?", "source": "qa_incident_log.md", "must_include": "double"}
+{"question": "Why is TikTok data missing in late September?", "source": "qa_incident_log.md", "must_include": "outage"}
+{"question": "Was there a Google Ads conversion import problem?", "source": "qa_incident_log.md", "must_include": "36 hours"}
+{"question": "Which CTA button color won the test?", "source": "creative_test_results.md", "must_include": "orange"}
+{"question": "Should TikTok videos be 15 or 30 seconds?", "source": "creative_test_results.md", "must_include": "15-second"}
+{"question": "Did the landing page test find a winner?", "source": "creative_test_results.md", "must_include": "No significant"}
+{"question": "How should we judge CTV performance?", "source": "playbook_programmatic_ctv.md", "must_include": "brand"}
+{"question": "When do we cut bids on nonbrand search?", "source": "playbook_search.md", "must_include": "20%"}
+{"question": "How often should Meta creative be refreshed?", "source": "playbook_social.md", "must_include": "3 weeks"}
+{"question": "What is the November budget split by channel?", "source": "holiday_plan_2026.md", "must_include": "35%"}
+{"question": "When should we pause a campaign during the holidays?", "source": "holiday_plan_2026.md", "must_include": "$60"}
+{"question": "What is the attribution model for reporting?", "source": "measurement_plan_2026.md", "must_include": "data-driven"}
+{"question": "What UTM medium should paid social use?", "source": "measurement_plan_2026.md", "must_include": "paid_social"}
+{"question": "Which week's report warns not to use Meta CPA?", "source": "weekly_report_2026_10_12.md", "must_include": "double-fired"}
+{"question": "When did CTV launch?", "source": "playbook_programmatic_ctv.md", "must_include": "October 15"}
