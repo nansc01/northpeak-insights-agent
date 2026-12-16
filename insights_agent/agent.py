@@ -10,7 +10,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 
-from .config import Settings, gemini_client
+from .config import Settings, gemini_client, generate_with_fallback
 from .index import VectorIndex
 from .rag import Answer, answer as rag_answer
 from .tools import SCHEMA_HINT, make_tools
@@ -40,8 +40,8 @@ class GeminiAgent:
         from google.genai import types
 
         client = gemini_client(self.settings)
-        resp = client.models.generate_content(
-            model=self.settings.gemini_model,
+        resp, model_used = generate_with_fallback(
+            client, self.settings,
             contents=question,
             config=types.GenerateContentConfig(
                 system_instruction=AGENT_INSTRUCTIONS,
@@ -55,7 +55,7 @@ class GeminiAgent:
             for part in content.parts or []:
                 if part.function_call:
                     calls.append({"tool": part.function_call.name, "args": dict(part.function_call.args or {})})
-        return AgentResult(resp.text, calls, mode="gemini")
+        return AgentResult(resp.text, calls, mode=f"gemini ({model_used})")
 
 
 CHANNEL_WORDS = {"google": "Google Search", "search": "Google Search", "meta": "Meta", "facebook": "Meta",

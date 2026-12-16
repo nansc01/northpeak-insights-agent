@@ -18,6 +18,9 @@ class FakeModels:
         return SimpleNamespace(embeddings=[SimpleNamespace(values=[1.0, float(i), 0.5]) for i, _ in enumerate(contents)])
 
     def generate_content(self, model, contents, config):
+        if model in getattr(self, "overloaded", ()):
+            from google.genai import errors
+            raise errors.ServerError(503, {"error": {"code": 503, "message": "high demand", "status": "UNAVAILABLE"}})
         self.calls.append(("generate", model, config))
         history = [SimpleNamespace(parts=[SimpleNamespace(function_call=SimpleNamespace(name="run_sql", args={"query": "select 1"}))])]
         return SimpleNamespace(text="ok [1]", automatic_function_calling_history=history)
@@ -52,3 +55,14 @@ def test_gemini_agent_passes_tools_and_records_calls(index, settings, monkeypatc
     assert [t.__name__ for t in config.tools] == ["search_docs", "run_sql", "get_kpi_definition"]
     assert config.automatic_function_calling.maximum_remote_calls == 6
     assert r.tool_calls == [{"tool": "run_sql", "args": {"query": "select 1"}}]
+
+
+def test_falls_back_when_model_is_overloaded(index, settings, monkeypatch):
+    from dataclasses import replace
+    fake = SimpleNamespace(models=FakeModels())
+    fake.models.overloaded = {"busy-model"}
+    monkeypatch.setattr(agent_mod, "gemini_client", lambda s: fake)
+    s = replace(settings, gemini_model="busy-model", fallback_models=("backup-model",))
+    r = agent_mod.GeminiAgent(index, s).ask("Meta CPA?")
+    assert r.mode == "gemini (backup-model)"
+    assert [c[1] for c in fake.models.calls] == ["backup-model"]

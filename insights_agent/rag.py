@@ -4,7 +4,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 
-from .config import Settings, gemini_client
+from .config import Settings, gemini_client, generate_with_fallback
 from .index import Hit, VectorIndex
 
 SYSTEM_PROMPT = """You are Northpeak Outdoor's marketing analytics assistant.
@@ -38,8 +38,8 @@ def _gemini_answer(question: str, hits: list[Hit], settings: Settings) -> str:
     from google.genai import types
 
     client = gemini_client(settings)
-    resp = client.models.generate_content(
-        model=settings.gemini_model,
+    resp, _ = generate_with_fallback(
+        client, settings,
         contents=f"Context:\n{build_context(hits)}\n\nQuestion: {question}",
         config=types.GenerateContentConfig(system_instruction=SYSTEM_PROMPT, temperature=0.1),
     )

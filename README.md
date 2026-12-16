@@ -24,7 +24,7 @@ python scripts/build_data.py                       # documents + DuckDB campaign
 python -m insights_agent index                     # chunk + embed + save the vector index
 python -m insights_agent ask "Why were Meta conversions inflated in October?"
 python -m insights_agent agent "What was Meta CPA in October?"
-pytest -q                                          # 23 tests
+pytest -q                                          # 24 tests
 python eval/run_eval.py                            # retrieval evaluation -> eval/results.md
 ```
 
