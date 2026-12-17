@@ -14,7 +14,7 @@ class Settings:
     # "gemini" uses Gemini for embeddings, answers and the agent (API key or Vertex AI).
     backend: str = field(default_factory=lambda: os.getenv("NORTHPEAK_BACKEND", "offline"))
     gemini_model: str = field(default_factory=lambda: os.getenv("GEMINI_MODEL", "gemini-2.5-flash"))
-    # Tried in order if the main model is overloaded (HTTP 503) or rate-limited (429).
+    # Tried in order if the main model is overloaded or times out (500/503/504) or is rate-limited (429).
     fallback_models: tuple = field(default_factory=lambda: tuple(
         m.strip() for m in os.getenv("GEMINI_FALLBACK_MODELS", "gemini-2.5-flash,gemini-flash-lite-latest").split(",") if m.strip()))
     embed_model: str = field(default_factory=lambda: os.getenv("EMBED_MODEL", "gemini-embedding-001"))
@@ -33,19 +33,19 @@ def gemini_client(settings: Settings):
 
     from google.genai import types
 
-    # Fail fast (60 s timeout, 2 attempts) so an overloaded model doesn't look like a hang;
+    # Fail fast (120 s timeout, 2 attempts) so an overloaded model doesn't look like a hang;
     # generate_with_fallback() then moves on to the next model.
     try:  # retry_options exists in newer SDK versions only
-        http = types.HttpOptions(timeout=60_000, retry_options=types.HttpRetryOptions(attempts=2))
+        http = types.HttpOptions(timeout=120_000, retry_options=types.HttpRetryOptions(attempts=2))
     except (AttributeError, TypeError, ValueError):
-        http = types.HttpOptions(timeout=60_000)
+        http = types.HttpOptions(timeout=120_000)
     if settings.use_vertex:
         return genai.Client(vertexai=True, project=settings.project, location=settings.location, http_options=http)
     return genai.Client(http_options=http)  # reads GEMINI_API_KEY / GOOGLE_API_KEY
 
 
 def generate_with_fallback(client, settings: Settings, **kwargs):
-    """Call generate_content on the main model, then each fallback model if Google returns 503/429."""
+    """Call generate_content on the main model, then each fallback model if Google returns 429/500/503/504."""
     from google.genai import errors
 
     models = list(dict.fromkeys([settings.gemini_model, *settings.fallback_models]))
@@ -54,7 +54,7 @@ def generate_with_fallback(client, settings: Settings, **kwargs):
         try:
             return client.models.generate_content(model=model, **kwargs), model
         except (errors.ServerError, errors.ClientError) as e:
-            if getattr(e, "code", None) not in (429, 503):
+            if getattr(e, "code", None) not in (429, 500, 503, 504):
                 raise
             print(f"[{model} unavailable ({e.code}); trying the next model]")
             last = e
