@@ -33,7 +33,7 @@ python eval/run_eval.py                            # retrieval evaluation -> eva
 | | `offline` (default) | `gemini` |
 |---|---|---|
 | Embeddings | TF-IDF (scikit-learn) | Gemini embeddings (`gemini-embedding-001`), document vs. query task types |
-| Answers | Extractive: quotes the best sentences with citations, never invents text | Gemini (`gemini-2.5-flash`) with a grounding system prompt |
+| Answers | Extractive: quotes the best sentences with citations, never invents text | Gemini (default `gemini-3.5-flash-lite`, with automatic fallback to other Flash models) with a grounding system prompt |
 | Agent | Rule-based router over the same tools | Gemini automatic function calling over the same tools |
 | Needs | Nothing | A Gemini API key **or** Vertex AI (project + `gcloud` login); see `.env.example` |
 

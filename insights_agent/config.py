@@ -13,10 +13,10 @@ class Settings:
     # "offline" runs with no API key (TF-IDF embeddings + extractive answers).
     # "gemini" uses Gemini for embeddings, answers and the agent (API key or Vertex AI).
     backend: str = field(default_factory=lambda: os.getenv("NORTHPEAK_BACKEND", "offline"))
-    gemini_model: str = field(default_factory=lambda: os.getenv("GEMINI_MODEL", "gemini-2.5-flash"))
-    # Tried in order if the main model is overloaded or times out (500/503/504) or is rate-limited (429).
+    gemini_model: str = field(default_factory=lambda: os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite"))
+    # Tried in order if the main model is retired (404), overloaded or slow (500/503/504) or rate-limited (429).
     fallback_models: tuple = field(default_factory=lambda: tuple(
-        m.strip() for m in os.getenv("GEMINI_FALLBACK_MODELS", "gemini-2.5-flash,gemini-flash-lite-latest").split(",") if m.strip()))
+        m.strip() for m in os.getenv("GEMINI_FALLBACK_MODELS", "gemini-flash-lite-latest,gemini-flash-latest").split(",") if m.strip()))
     embed_model: str = field(default_factory=lambda: os.getenv("EMBED_MODEL", "gemini-embedding-001"))
     use_vertex: bool = field(default_factory=lambda: os.getenv("GOOGLE_GENAI_USE_VERTEXAI", "").lower() in {"1", "true"})
     project: str | None = field(default_factory=lambda: os.getenv("GOOGLE_CLOUD_PROJECT"))
@@ -45,7 +45,7 @@ def gemini_client(settings: Settings):
 
 
 def generate_with_fallback(client, settings: Settings, **kwargs):
-    """Call generate_content on the main model, then each fallback model if Google returns 429/500/503/504."""
+    """Call generate_content on the main model, then each fallback model if Google returns 404/429/500/503/504."""
     from google.genai import errors
 
     models = list(dict.fromkeys([settings.gemini_model, *settings.fallback_models]))
@@ -54,7 +54,7 @@ def generate_with_fallback(client, settings: Settings, **kwargs):
         try:
             return client.models.generate_content(model=model, **kwargs), model
         except (errors.ServerError, errors.ClientError) as e:
-            if getattr(e, "code", None) not in (429, 500, 503, 504):
+            if getattr(e, "code", None) not in (404, 429, 500, 503, 504):
                 raise
             print(f"[{model} unavailable ({e.code}); trying the next model]")
             last = e
