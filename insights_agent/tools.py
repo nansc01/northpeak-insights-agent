@@ -1,11 +1,12 @@
 """Tools the agent can call. Each is a plain Python function with type hints and a docstring,
 so Gemini's automatic function calling can read its schema directly.
 
+Note: this module deliberately does NOT use `from __future__ import annotations`. That turns
+type hints into strings, and the SDK's argument check (isinstance) fails on them under Python 3.9.
+
 Safety: run_sql is read-only. It opens DuckDB in read-only mode, accepts one SELECT/WITH
 statement, blocks write keywords, and caps rows returned.
 """
-from __future__ import annotations
-
 import re
 
 import duckdb
@@ -40,7 +41,7 @@ def check_sql(sql: str) -> str:
 def make_tools(index: VectorIndex, settings: Settings):
     """Bind the tools to this index and database, and return them as plain functions."""
 
-    def search_docs(query: str) -> list[dict]:
+    def search_docs(query: str) -> list:
         """Search Northpeak's marketing knowledge base (KPI definitions, measurement plan, QA incident log,
         creative tests, channel playbooks, holiday plan, weekly reports). Returns passages with their source file."""
         return [{"source": h.chunk.source, "section": h.chunk.heading, "text": h.chunk.text, "score": round(h.score, 3)}

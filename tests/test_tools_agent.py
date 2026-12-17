@@ -49,3 +49,11 @@ def test_agent_routes_questions_to_rag(index, settings):
     r = OfflineAgent(index, settings).ask("How should we judge CTV performance?")
     assert r.tool_calls[0]["tool"] == "search_docs"
     assert "Sources:" in r.text
+
+
+def test_tool_type_hints_are_real_types(index, settings):
+    """Gemini's SDK checks arguments with isinstance(); string hints break it on Python 3.9."""
+    import inspect
+    for tool in make_tools(index, settings):
+        for p in inspect.signature(tool).parameters.values():
+            assert isinstance(p.annotation, type), f"{tool.__name__}.{p.name} hint is {p.annotation!r}"
