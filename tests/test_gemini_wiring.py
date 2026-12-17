@@ -72,3 +72,17 @@ def test_falls_back_when_model_is_overloaded(index, settings, monkeypatch):
     r = agent_mod.GeminiAgent(index, s).ask("Meta CPA?")
     assert r.mode == "gemini (backup-model)"
     assert [c[1] for c in fake.models.calls] == ["backup-model"]
+
+
+def test_parallel_tool_results_match_their_calls(index, settings, monkeypatch):
+    fake = SimpleNamespace(models=FakeModels())
+    def generate_content(model, contents, config):
+        call = lambda n: SimpleNamespace(function_call=SimpleNamespace(name=n, args={}), function_response=None)
+        resp = lambda n, v: SimpleNamespace(function_call=None, function_response=SimpleNamespace(name=n, response={"result": v}))
+        history = [SimpleNamespace(parts=[call("search_docs"), call("run_sql")]),
+                   SimpleNamespace(parts=[resp("search_docs", "docs"), resp("run_sql", "rows")])]
+        return SimpleNamespace(text="ok", automatic_function_calling_history=history, candidates=[])
+    fake.models.generate_content = generate_content
+    monkeypatch.setattr(agent_mod, "gemini_client", lambda s: fake)
+    r = agent_mod.GeminiAgent(index, settings).ask("q")
+    assert "docs" in r.tool_calls[0]["result"] and "rows" in r.tool_calls[1]["result"]

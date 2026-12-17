@@ -58,10 +58,14 @@ class GeminiAgent:
             for part in content.parts or []:
                 if part.function_call:
                     calls.append({"tool": part.function_call.name, "args": dict(part.function_call.args or {})})
-                elif part.function_response and calls:
-                    # Attach what the tool returned (or its error) to the matching call, shortened for display.
+                elif part.function_response:
+                    # Attach what the tool returned (or its error) to the first call of that tool still
+                    # waiting for a result; Gemini can call several tools at once, then answer them in order.
                     out = str(dict(part.function_response.response or {}))
-                    calls[-1]["result"] = out if len(out) <= 300 else out[:300] + "..."
+                    name = getattr(part.function_response, "name", None)
+                    waiting = [c for c in calls if "result" not in c and (name is None or c["tool"] == name)]
+                    if waiting:
+                        waiting[0]["result"] = out if len(out) <= 300 else out[:300] + "..."
         text = "".join(p.text for p in (resp.candidates[0].content.parts or []) if getattr(p, "text", None)) \
             if resp.candidates else resp.text  # skips non-text parts (thought signatures) without a warning
         return AgentResult(text, calls, mode=f"gemini ({model_used})")

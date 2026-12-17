@@ -24,7 +24,7 @@ python scripts/build_data.py                       # documents + DuckDB campaign
 python -m insights_agent index                     # chunk + embed + save the vector index
 python -m insights_agent ask "Why were Meta conversions inflated in October?"
 python -m insights_agent agent "What was Meta CPA in October?"
-pytest -q                                          # 24 tests
+pytest -q                                          # 26 tests
 python eval/run_eval.py                            # retrieval evaluation -> eval/results.md
 ```
 
@@ -37,7 +37,27 @@ python eval/run_eval.py                            # retrieval evaluation -> eva
 | Agent | Rule-based router over the same tools | Gemini automatic function calling over the same tools |
 | Needs | Nothing | A Gemini API key **or** Vertex AI (project + `gcloud` login); see `.env.example` |
 
-The offline backend lets the whole pipeline, its guardrails and its tests run in CI with no key. The Gemini code paths are checked with a fake client (`tests/test_gemini_wiring.py`) for the right task types, system prompt and tool wiring. **They have not been run against a live Gemini endpoint from this repo;** set the variables in `.env.example` to do that.
+The offline backend lets the whole pipeline, its guardrails and its tests run in CI with no key. The Gemini code paths are also checked with a fake client (`tests/test_gemini_wiring.py`) for task types, the system prompt, tool wiring, fallback and the trace.
+
+### Live run on Gemini (December 2026, `gemini-3.5-flash-lite`, Gemini embeddings)
+
+```text
+$ python -m insights_agent agent "What was Meta CPA in October?"
+
+According to DuckDB (`campaign_daily`), Meta's October 2026 spend was $45,964.09, conversions were 1,452.9,
+and the raw CPA was $31.64. However, per `qa_incident_log.md` (INC-2026-014), a pixel double-fire inflated
+Meta conversions by about 38% from October 14-16. Guidance recommends excluding these dates from CPA trend analysis.
+
+Tool calls: search_docs("October Meta CPA incident pixel double fire")
+            run_sql("SELECT sum(spend), sum(conversions), sum(spend)/sum(conversions) ... channel = 'Meta' AND October")
+            -> rows: [[45964.09, 1452.9, 31.636]]
+```
+
+Every number in the answer matches the SQL result in the trace.
+
+### What testing it live caught
+
+The first live runs gave a confident but wrong CPA ($39.81). The trace showed why: every tool call was failing on Python 3.9 (type hints written as strings broke the SDK's argument check), and the model filled the gap with a guess. Fixes: real type hints plus a test that checks them; each tool's result or error now shows in the trace; the agent must report only numbers a query returned and must say so when a tool fails; and automatic fallback when a model is retired, busy or slow (404/429/5xx).
 
 ## What it demonstrates
 
