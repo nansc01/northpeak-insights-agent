@@ -21,6 +21,9 @@ Use tools instead of guessing:
 - search_docs for targets, plans, test results, incidents and context behind the numbers.
 - get_kpi_definition when a metric's definition matters.
 Before giving any Meta CPA for October 14-16, 2026, check the QA incident log: a pixel double-fire inflated it.
+Only report numbers that a run_sql result actually returned. Select every number you plan to report
+(for example spend, conversions and CPA together) in one query. Never compute or estimate a number yourself.
+If a tool returns an error, fix the query once; if it still fails, say so instead of guessing.
 Cite document sources by file name and say which numbers came from SQL. Keep the answer under 150 words."""
 
 
@@ -55,7 +58,13 @@ class GeminiAgent:
             for part in content.parts or []:
                 if part.function_call:
                     calls.append({"tool": part.function_call.name, "args": dict(part.function_call.args or {})})
-        return AgentResult(resp.text, calls, mode=f"gemini ({model_used})")
+                elif part.function_response and calls:
+                    # Attach what the tool returned (or its error) to the matching call, shortened for display.
+                    out = str(dict(part.function_response.response or {}))
+                    calls[-1]["result"] = out if len(out) <= 300 else out[:300] + "..."
+        text = "".join(p.text for p in (resp.candidates[0].content.parts or []) if getattr(p, "text", None)) \
+            if resp.candidates else resp.text  # skips non-text parts (thought signatures) without a warning
+        return AgentResult(text, calls, mode=f"gemini ({model_used})")
 
 
 CHANNEL_WORDS = {"google": "Google Search", "search": "Google Search", "meta": "Meta", "facebook": "Meta",

@@ -22,8 +22,13 @@ class FakeModels:
             from google.genai import errors
             raise errors.ServerError(503, {"error": {"code": 503, "message": "high demand", "status": "UNAVAILABLE"}})
         self.calls.append(("generate", model, config))
-        history = [SimpleNamespace(parts=[SimpleNamespace(function_call=SimpleNamespace(name="run_sql", args={"query": "select 1"}))])]
-        return SimpleNamespace(text="ok [1]", automatic_function_calling_history=history)
+        history = [
+            SimpleNamespace(parts=[SimpleNamespace(function_call=SimpleNamespace(name="run_sql", args={"query": "select 1"}),
+                                                   function_response=None)]),
+            SimpleNamespace(parts=[SimpleNamespace(function_call=None,
+                                                   function_response=SimpleNamespace(response={"result": {"rows": [[1]]}}))]),
+        ]
+        return SimpleNamespace(text="ok [1]", automatic_function_calling_history=history, candidates=[])
 
 
 def test_gemini_embedder_uses_document_and_query_task_types():
@@ -54,7 +59,8 @@ def test_gemini_agent_passes_tools_and_records_calls(index, settings, monkeypatc
     _, _, config = fake.models.calls[0]
     assert [t.__name__ for t in config.tools] == ["search_docs", "run_sql", "get_kpi_definition"]
     assert config.automatic_function_calling.maximum_remote_calls == 6
-    assert r.tool_calls == [{"tool": "run_sql", "args": {"query": "select 1"}}]
+    assert r.tool_calls[0]["tool"] == "run_sql" and r.tool_calls[0]["args"] == {"query": "select 1"}
+    assert "rows" in r.tool_calls[0]["result"]
 
 
 def test_falls_back_when_model_is_overloaded(index, settings, monkeypatch):

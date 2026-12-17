@@ -35,7 +35,7 @@ def main(argv: list[str]) -> int:
         r = make_agent(idx, settings).ask(question)
         print(r.text)
         print("\nTool calls:", json.dumps(r.tool_calls, indent=2))
-    print(f"(mode: {settings.backend})")
+    print(f"(mode: {getattr(r, 'mode', settings.backend) if cmd == 'agent' else settings.backend})")
     return 0
 
 
